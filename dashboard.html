@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Reichweite</title>
+<style>
+:root{color-scheme:light dark;--pg:#f9f9f9;--s:#fff;--t:#191919;--t2:#666;--c:#257de0;--g:#e7e7e7;--b:#c2c2c2;--up:#006c10}
+@media(prefers-color-scheme:dark){:root{--pg:#0b0b0b;--s:#191919;--t:#efefef;--t2:#9c9c9c;--c:#338ced;--g:#303030;--b:#474747;--up:#53c556}}
+*{box-sizing:border-box}body{margin:0;background:var(--pg);color:var(--t);font:16px/1.5 system-ui,sans-serif}main{max-width:960px;margin:auto;padding:32px 16px}
+h1{font-size:26px;margin:0}h2{font-size:17px;margin:0 0 12px}.m{color:var(--t2);font-size:14px;margin:0 0 20px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}.c{background:var(--s);border-radius:12px;padding:18px;margin-bottom:12px;position:relative}.k .c{margin:0}
+.v{font-size:32px;font-weight:650;line-height:1.2}.l,.d{font-size:14px;color:var(--t2)}.up{color:var(--up)}
+svg{display:block;width:100%;height:240px;overflow:visible}text{fill:var(--t2);font-size:12px}
+#tip{position:fixed;pointer-events:none;background:var(--t);color:var(--pg);padding:6px 10px;border-radius:8px;font-size:13px;display:none;z-index:9}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{text-align:right;padding:8px;border-bottom:1px solid var(--g);font-variant-numeric:tabular-nums}th{color:var(--t2);font-weight:500}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}a{color:var(--c)}
+select{font:inherit;color:inherit;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:6px 10px;margin-bottom:12px}video{width:200px;max-width:100%;border-radius:10px;display:block}
+</style></head><body><main><h1>Reichweite</h1><p class="m" id="stand"></p>
+<select id="r" aria-label="Zeitraum"><option value="7">Letzte 7 Tage</option><option value="30" selected>Letzte 30 Tage</option><option value="90">Letzte 90 Tage</option></select>
+<div class="k" id="k"></div><section class="c"><h2>Erreichte Konten pro Tag</h2><div id="g"></div></section>
+<section class="c"><h2>Videos</h2><div class="w" id="tab"></div></section><section class="c"><h2>Neuestes Video</h2><div id="vid"></div></section></main><div id="tip"></div>
+<script>
+const D=/*DATEN*/null,$=i=>document.getElementById(i),f=n=>n==null?'–':n.toLocaleString('de-DE'),day=s=>s.slice(8)+'.'+s.slice(5,7)+'.';
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+$('stand').textContent=D.stand?`@${D.konto} · Stand ${D.stand} Uhr`:'Noch keine Zahlen. Sie erscheinen, sobald Instagram verbunden ist.';
+function tile(l,v,d,unit){const c=el('div',null,'c');c.append(el('div',l,'l'),el('div',f(v),'v'));c.append(el('div',d==null?'Noch kein Vergleich':(d>0?'▲ +':d<0?'▼ ':'± ')+f(d)+unit,'d'+(d>0?' up':'')));return c}
+function draw(){const n=+$('r').value,all=Object.entries(D.tage),R=all.filter(x=>x[1].reichweite!=null),F=all.filter(x=>x[1].follower!=null);
+const sum=a=>a.reduce((s,x)=>s+x[1].reichweite,0),cut=(k)=>{const d=new Date();d.setDate(d.getDate()-k);return d.toISOString().slice(0,10)};
+const cur=R.filter(x=>x[0]>=cut(n)),prev=R.filter(x=>x[0]<cut(n)&&x[0]>=cut(2*n)),FF=F.filter(x=>x[0]>=cut(n)),last=R.at(-1),bef=R.at(-2);
+$('k').replaceChildren(tile(last?`Reichweite am ${day(last[0])}`:'Reichweite pro Tag',last?.[1].reichweite,bef?last[1].reichweite-bef[1].reichweite:null,' zum Vortag'),
+tile('Tagesreichweiten, Summe',cur.length?sum(cur):null,prev.length>=n*.9?sum(cur)-sum(prev):null,' zum Zeitraum davor'),
+tile('Follower',F.at(-1)?.[1].follower,FF.length>1?FF.at(-1)[1].follower-FF[0][1].follower:null,' im Zeitraum'));chart(cur)}
+function chart(P){const box=$('g');if(P.length<2){box.replaceChildren(el('p','Die Kurve erscheint ab zwei Messtagen.','m'));return}
+const w=Math.max(280,box.clientWidth),h=240,L=48,B=26,T=14,X=i=>L+8+(w-L-24)*i/(P.length-1),top=Math.max(4,...P.map(p=>p[1].reichweite)),st=[1,2,2.5,5,10].map(m=>m*10**Math.floor(Math.log10(top/4))).find(s=>s*4>=top&&s%1==0)||Math.ceil(top/4),Y=v=>T+(h-T-B)*(1-v/(st*4));
+let s=`<svg viewBox="0 0 ${w} ${h}" tabindex="0" role="img" aria-label="Erreichte Konten pro Tag">`;for(let i=0;i<5;i++)s+=`<line x1="${L}" x2="${w}" y1="${Y(st*i)}" y2="${Y(st*i)}" stroke="var(${i?'--g':'--b'})"/><text x="${L-8}" y="${Y(st*i)+4}" text-anchor="end">${f(st*i)}</text>`;
+const e=Math.ceil(P.length/(w/90));P.forEach((p,i)=>{if((P.length-1-i)%e==0)s+=`<text x="${X(i)}" y="${h-6}" text-anchor="middle">${day(p[0])}</text>`});
+s+=`<path d="M${P.map((p,i)=>X(i)+' '+Y(p[1].reichweite)).join('L')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/><line id="x" y1="${T}" y2="${h-B}" stroke="var(--b)" visibility="hidden"/><circle id="o" r="5" fill="var(--c)" stroke="var(--s)" stroke-width="2" cx="${X(P.length-1)}" cy="${Y(P.at(-1)[1].reichweite)}"/></svg>`;box.innerHTML=s;
+const v=box.firstChild,tip=$('tip');let at=P.length-1;const show=i=>{at=i;$('x').setAttribute('visibility','visible');$('x').setAttribute('x1',X(i));$('x').setAttribute('x2',X(i));$('o').setAttribute('cx',X(i));$('o').setAttribute('cy',Y(P[i][1].reichweite));tip.textContent=f(P[i][1].reichweite)+' Konten · '+day(P[i][0]);tip.style.display='block';const r=v.getBoundingClientRect();tip.style.left=Math.min(innerWidth-170,Math.max(4,r.left+X(i)-60))+'px';tip.style.top=r.top+Y(P[i][1].reichweite)-44+'px'};
+v.onpointermove=m=>show(Math.max(0,Math.min(P.length-1,Math.round((m.clientX-v.getBoundingClientRect().left-L-8)/(w-L-24)*(P.length-1)))));v.onfocus=()=>show(at);v.onkeydown=k=>{if(k.key=='ArrowLeft')show(Math.max(0,at-1));if(k.key=='ArrowRight')show(Math.min(P.length-1,at+1))};v.onpointerleave=v.onblur=()=>{tip.style.display='none';$('x').setAttribute('visibility','hidden')}}
+if(D.posts.length){const t=el('table'),r=el('tr');['Datum','Video','Aufrufe','Reichweite','Likes','Kommentare','Gespeichert','Geteilt'].forEach(x=>r.append(el('th',x)));t.append(r);
+[...D.posts].reverse().forEach(p=>{const q=D.videos[p.id]||{},r=el('tr'),c=el('td');r.append(el('td',day(p.datum)));if((p.link||'').startsWith('https://')){const a=el('a',p.motiv);a.href=p.link;c.append(a)}else c.textContent=p.motiv;r.append(c);['views','reach','likes','comments','saved','shares'].forEach(k=>r.append(el('td',f(q[k]))));t.append(r)});$('tab').append(t)}else $('tab').append(el('p','Noch kein Video veröffentlicht.','m'));
+const v=el('video');v.src=D.heute;v.controls=v.loop=v.playsInline=true;$('vid').append(v);$('r').onchange=draw;addEventListener('resize',draw);draw();
+</script></body></html>
